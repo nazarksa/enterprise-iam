@@ -1,0 +1,14 @@
+{
+  "realm": "enterprise",
+  "enabled": true,
+  "displayName": "Enterprise IAM Development",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "clients": [],
+  "users": []
+}

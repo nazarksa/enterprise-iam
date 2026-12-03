@@ -1,0 +1,50 @@
+[project]
+name = "enterprise-iam"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "celery-types>=0.26.0",
+    "celery[redis]>=5.5.3",
+    "django==6.1.4",
+    "django-cors-headers>=4.7.0",
+    "djangorestframework==3.18.3",
+    "djangorestframework-stubs>=3.18.2",
+    "drf-spectacular>=0.28.0",
+    "gunicorn>=23.0.0",
+    "psycopg[binary]==3.3.9",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14.0",
+    "pip-audit>=2.8.0",
+    "pytest>=8.3.4",
+    "pytest-cov>=6.0.0",
+    "pytest-django>=4.9.0",
+    "ruff>=0.9.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "enterprise_iam.settings_testing"
+addopts = "-ra --strict-markers --strict-config"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [".venv", ".ruff_cache", "**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations"]
+
+[tool.django-stubs]
+django_settings_module = "enterprise_iam.settings_testing"
