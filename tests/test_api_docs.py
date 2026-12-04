@@ -4,6 +4,14 @@ from apps.users.models import User
 
 
 class ApiDocsLoginTests(TestCase):
+    def test_root_redirects_to_swagger_ui(self) -> None:
+        response = self.client.get("/")
+        self.assertRedirects(response, "/api/docs/", fetch_redirect_response=False)
+
+    def test_docs_without_trailing_slash_redirects_to_canonical_path(self) -> None:
+        response = self.client.get("/api/docs")
+        self.assertRedirects(response, "/api/docs/", status_code=301, fetch_redirect_response=False)
+
     def test_anonymous_swagger_redirects_to_admin_login_and_schema_stays_private(self) -> None:
         schema = self.client.get("/api/schema/")
         self.assertEqual(schema.status_code, 403)
@@ -37,3 +45,5 @@ class ApiDocsLoginTests(TestCase):
 
         schema = self.client.get("/api/schema/")
         self.assertEqual(schema.status_code, 200)
+        self.assertContains(schema, "/api/v1/organizations/")
+        self.assertContains(schema, "/api/v1/users/me/")

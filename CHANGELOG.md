@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redirected the site root to the existing authenticated Swagger UI and documented direct local access on port 8000.
+- Registered Phase 2 IAM records in a read-only, active-superuser-only Django admin and excluded credential/configuration payloads from admin pages.
 - Fixed integer role-assignment revocation routes, verification schema drift, and Phase 2 lint/type/format failures; added regression tests and the Phase 2 evidence report.
 - Hardened role-assignment/reference and permission-scope integrity, and audit mutation protection at the PostgreSQL boundary using additive migrations.
 - Documented existing Phase 2 organization/user/invitation/RBAC APIs, local-session boundaries and deferred provider/production validation.

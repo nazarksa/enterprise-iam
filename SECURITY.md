@@ -15,6 +15,8 @@ Resolve the authenticated subject using the validated `(issuer, subject)` pair (
 
 Every tenant-owned row has a non-null organization foreign key, appropriate unique constraints and indexes, and is reached through a tenant-scoped query. Consider PostgreSQL row-level security as defense in depth only after connection-pool, transaction-local tenant context, migration and superuser bypass behavior are tested. Application checks remain required.
 
+The Django admin is a read-only inspection surface for active Django superusers only; Django staff status and organization-scoped application roles do not grant admin access. IAM changes must use the authorized service/API workflows so tenant checks, lifecycle effects and audit events are retained. The admin omits password hashes, invitation/verification token digests, provider configuration and secret references, organization settings, and audit metadata. Superuser access is global and must be tightly controlled and audited operationally.
+
 ## Authentication, protocols and sessions
 
 - OIDC: authorization code flow; unique, unpredictable, one-use `state` and `nonce`; PKCE with S256 (required for public clients, recommended for confidential clients); exact redirect URI; verify issuer, signature against trusted issuer keys, audience, expiry/not-before, nonce and applicable `azp`; use discovery only from a configured issuer; rotate/refresh keys safely. Do not enable implicit or resource-owner-password flows.

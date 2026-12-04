@@ -18,12 +18,14 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth.decorators import login_required
 from django.urls import include, path
+from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import IsAuthenticated
 
 from apps.authentication.views import LocalSessionView
 
 urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="swagger-ui", permanent=False), name="index"),
     path("admin/", admin.site.urls),
     path("", include("apps.core.urls")),
     path("", include("apps.administration.urls")),

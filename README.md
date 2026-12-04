@@ -28,11 +28,13 @@ docker compose up --build --detach
 
 Local HTTP is bound to `127.0.0.1:8080`; Django liveness/readiness are `/health/live` and `/health/ready`, and Keycloak is at `/auth` with the imported development realm `enterprise`. The development Keycloak bootstrap account and password are in the ignored local `.env`; do not reuse them outside local development.
 
-Open Django admin at `http://localhost:8080/admin/` and Swagger UI at `http://localhost:8080/api/docs/`. Swagger redirects signed-out users to the Django admin login and returns them to the docs after login; `/api/schema/` remains private and returns 403 when requested without an authenticated session. Create a Django staff administrator if needed:
+Open Django admin at `http://localhost:8080/admin/` and Swagger UI at `http://localhost:8080/api/docs/`. Swagger redirects signed-out users to the Django admin login and returns them to the docs after login; `/api/schema/` remains private and returns 403 when requested without an authenticated session. IAM records are registered in Django admin as a read-only inspection surface for active Django superusers; organization and user changes must continue through the authorized APIs. Create a Django superuser if needed:
 
 ```bash
 docker compose exec web python manage.py createsuperuser
 ```
+
+Ordinary staff users and organization administrators do not receive IAM admin access. The admin excludes password hashes, invitation/verification token digests, provider configuration/secret references, organization settings and audit metadata.
 
 When running the full Docker application, rebuild and recreate `web` after changing application code so the image includes the update: `docker compose up --build --detach web`.
 
@@ -45,9 +47,9 @@ docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-co
 DJANGO_SETTINGS_MODULE=enterprise_iam.settings_development uv run --python 3.12 python manage.py runserver 0.0.0.0:8000
 ```
 
-Open the application at `http://localhost:8080`; Keycloak remains at `http://localhost:8080/auth`. Nginx sends application and static-file requests to the local Django server and Keycloak requests to the Docker service. Bind Django to `0.0.0.0:8000` so Docker Desktop can reach it; the default development allowed-host list accepts requests made through `localhost`.
+Open the application through Nginx at `http://localhost:8080`; Keycloak remains at `http://localhost:8080/auth`. Nginx sends application and static-file requests to the local Django server and Keycloak requests to the Docker service. Bind Django to `0.0.0.0:8000` so Docker Desktop can reach it; the default development allowed-host list accepts requests made through `localhost`. When accessing the local Django server directly, open `http://localhost:8000/` or `http://localhost:8000/api/docs/`; `/` redirects to Swagger UI and `/api/docs` redirects to the canonical `/api/docs/` path.
 
-Use the same origin (`http://localhost:8080`) for admin login and Swagger so the session cookie is shared. Create a Django staff administrator with the local environment when needed:
+Use the same origin for admin login and Swagger so the session cookie is shared: `http://localhost:8080` when going through Nginx, or `http://localhost:8000` when accessing Django directly. Signed-out Swagger visitors are sent to Django admin login. The machine-readable OpenAPI schema is at `/api/schema/` and remains private to authenticated users. Create a Django staff administrator with the local environment when needed:
 
 ```bash
 DJANGO_SETTINGS_MODULE=enterprise_iam.settings_development uv run --python 3.12 python manage.py createsuperuser
