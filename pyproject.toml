@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "mypy>=1.14.0",
     "pip-audit>=2.8.0",
+    "playwright==1.58.0",
     "pytest>=8.3.4",
     "pytest-cov>=6.0.0",
     "pytest-django>=4.9.0",

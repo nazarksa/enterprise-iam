@@ -29,6 +29,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("apps.core.urls")),
     path("", include("apps.administration.urls")),
+    path("", include("apps.saml.urls")),
     path("api/v1/auth/session/", LocalSessionView.as_view(), name="local-session"),
     path(
         "api/schema/",

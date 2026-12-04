@@ -11,10 +11,20 @@ SENSITIVE_VALUE_PATTERN = re.compile(
     r"([\s=:]+)([^\s,;]+)"
 )
 BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
+SAML_VALUE_PATTERN = re.compile(
+    "("
+    + "|".join(
+        "".join(f"(?:{char}|%{ord(char.lower()):02x}|%{ord(char.upper()):02x})" for char in name)
+        for name in ("SAMLRequest", "SAMLResponse", "RelayState", "Signature")
+    )
+    + r")([\s=:]+)([^\s&;\"']+)",
+    re.IGNORECASE,
+)
 
 
 def redact(value: str) -> str:
     value = BEARER_PATTERN.sub("Bearer [REDACTED]", value)
+    value = SAML_VALUE_PATTERN.sub(r"\1\2[REDACTED]", value)
     return SENSITIVE_VALUE_PATTERN.sub(r"\1\2[REDACTED]", value)
 
 

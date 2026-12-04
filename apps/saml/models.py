@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from urllib.parse import urlsplit
 
 from apps.core.models import UUIDTimestampedModel
 from apps.organizations.models import Organization, OrganizationMembership
@@ -23,6 +24,7 @@ class SamlConnection(UUIDTimestampedModel):
     idp_entity_id = models.URLField(max_length=512)
     idp_sso_url = models.URLField(max_length=512)
     idp_slo_url = models.URLField(max_length=512, blank=True)
+    attribute_mapping = models.JSONField(default=dict, blank=True)
     name_id_format = models.CharField(
         max_length=128,
         default="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
@@ -51,12 +53,39 @@ class SamlConnection(UUIDTimestampedModel):
                 raise ValidationError({"status": "An inactive organization cannot use SAML."})
         for field in ("entity_id", "acs_url", "slo_url", "idp_entity_id", "idp_sso_url"):
             value = getattr(self, field)
-            if value and not value.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+            parsed = urlsplit(value) if value else None
+            local_http = bool(
+                parsed
+                and parsed.scheme == "http"
+                and parsed.hostname in {"localhost", "127.0.0.1"}
+            )
+            if value and (
+                not parsed
+                or (parsed.scheme != "https" and not local_http)
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.fragment
+            ):
                 raise ValidationError({field: "SAML endpoints must use HTTPS."})
-        if self.idp_slo_url and not self.idp_slo_url.startswith(
-            ("https://", "http://localhost", "http://127.0.0.1")
+        if self.idp_slo_url:
+            parsed = urlsplit(self.idp_slo_url)
+            local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
+            if (
+                (parsed.scheme != "https" and not local_http)
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.fragment
+            ):
+                raise ValidationError({"idp_slo_url": "SAML endpoints must use HTTPS."})
+        if not isinstance(self.attribute_mapping, dict) or any(
+            target not in {"first_name", "last_name"}
+            for target in self.attribute_mapping.values()
         ):
-            raise ValidationError({"idp_slo_url": "SAML endpoints must use HTTPS."})
+            raise ValidationError(
+                {"attribute_mapping": "Only first_name and last_name may be mapped."}
+            )
         if self.status == self.Status.ACTIVE and not self.trusted_certificates.filter(active=True).exists():
             raise ValidationError({"status": "An active IdP signing certificate is required."})
         if self.status == self.Status.ACTIVE and not self.signing_certificates.filter(
@@ -182,6 +211,7 @@ class SamlProtocolRequest(UUIDTimestampedModel):
     request_id = models.CharField(max_length=256, unique=True)
     relay_state_digest = models.CharField(max_length=64)
     browser_binding_digest = models.CharField(max_length=64)
+    return_path = models.CharField(max_length=512, default="/")
     expires_at = models.DateTimeField(db_index=True)
     consumed_at = models.DateTimeField(null=True, blank=True)
 

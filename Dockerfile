@@ -9,6 +9,7 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates \
+       build-essential pkg-config libxml2-dev libxslt1-dev libxmlsec1-dev libxmlsec1-openssl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system iam \
     && useradd --system --gid iam --create-home --home-dir /home/iam iam
@@ -18,9 +19,9 @@ COPY pyproject.toml uv.lock ./
 ARG INSTALL_DEV=false
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ "$INSTALL_DEV" = "true" ]; then \
-        uv sync --frozen --group dev --no-install-project; \
+        uv sync --frozen --group dev --no-install-project --no-binary-package lxml --no-binary-package xmlsec; \
     else \
-        uv sync --frozen --no-dev --no-install-project; \
+        uv sync --frozen --no-dev --no-install-project --no-binary-package lxml --no-binary-package xmlsec; \
     fi
 
 ENV PATH="/app/.venv/bin:${PATH}"

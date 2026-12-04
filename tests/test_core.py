@@ -76,6 +76,21 @@ class CoreFoundationTests(SimpleTestCase):
         self.assertNotIn("top-secret", formatted)
         self.assertEqual(json.loads(formatted)["request_id"], "-")
 
+    def test_saml_redirect_messages_and_correlation_values_are_redacted(self) -> None:
+        value = redact(
+            '"GET /saml/v1/connection/sls/?SAMLResponse=xml-sentinel&RelayState=state-sentinel'
+            '&SigAlg=rsa-sha256&Signature=signature-sentinel HTTP/1.1" '
+            "SAMLRequest=request-sentinel SAML%52esponse=encoded-sentinel"
+        )
+        for secret_value in (
+            "xml-sentinel",
+            "state-sentinel",
+            "signature-sentinel",
+            "request-sentinel",
+            "encoded-sentinel",
+        ):
+            self.assertNotIn(secret_value, value)
+
     @override_settings(DEBUG=False, SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True)
     def test_secure_cookie_settings_are_explicitly_configurable(self) -> None:
         from django.conf import settings

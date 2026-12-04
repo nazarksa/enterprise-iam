@@ -104,6 +104,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.saml.middleware.SamlTenantSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -235,7 +236,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Enterprise IAM API",
     "DESCRIPTION": (
         "Tenant-scoped organization and user management APIs. "
-        "Keycloak protocol integration is not implemented."
+        "Tenant-bound SAML SP login/logout with Keycloak; OIDC and SCIM remain pending."
     ),
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
@@ -254,6 +255,7 @@ SPECTACULAR_SETTINGS = {
             ("application", "Application"),
         ],
         "TenantRoleScopeEnum": ["organization", "application"],
+        "SamlConnectionStatusEnum": "apps.saml.models.SamlConnection.Status.choices",
     },
 }
 
@@ -291,3 +293,13 @@ MAILERS = {
 }
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@example.test")
 IAM_LOCAL_LOGIN_ENABLED = env_bool("IAM_LOCAL_LOGIN_ENABLED", ENVIRONMENT != "production")
+SAML_PRIVATE_KEY_ROOT = Path(os.getenv("SAML_PRIVATE_KEY_ROOT", BASE_DIR / "secrets" / "saml"))
+SAML_PUBLIC_BASE_URL = os.getenv(
+    "SAML_PUBLIC_BASE_URL", "http://localhost:8080" if ENVIRONMENT != "production" else ""
+).rstrip("/")
+SAML_ALLOWED_ENDPOINT_HOSTS = env_list("SAML_ALLOWED_ENDPOINT_HOSTS", ",".join(ALLOWED_HOSTS))
+SAML_MAX_MESSAGE_BYTES = int(os.getenv("SAML_MAX_MESSAGE_BYTES", "1048576"))
+SAML_REQUEST_TTL_SECONDS = int(os.getenv("SAML_REQUEST_TTL_SECONDS", "300"))
+SAML_MAX_ASSERTION_AGE_SECONDS = int(os.getenv("SAML_MAX_ASSERTION_AGE_SECONDS", "600"))
+SAML_CORRELATION_COOKIE_SAMESITE = "None" if ENVIRONMENT == "production" else "Lax"
+SAML_CORRELATION_COOKIE_SECURE = ENVIRONMENT == "production"
